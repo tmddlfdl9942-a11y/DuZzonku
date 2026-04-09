@@ -1,0 +1,589 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>오늘의 버거 픽</title>
+  <style>
+    :root {
+      --bg: #2f241f;
+      --card: #f4e4cc;
+      --text: #3b2a22;
+      --muted: #6e5447;
+      --accent: #c68642;
+      --accent2: #b87333;
+      --line: #b07a4a;
+      --chip: #f8ecd9;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: "Pretendard", "Noto Sans KR", sans-serif;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 20px;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 10% 20%, rgba(198, 134, 66, 0.35), transparent 32%),
+        radial-gradient(circle at 85% 80%, rgba(176, 122, 74, 0.28), transparent 36%),
+        var(--bg);
+    }
+
+    .app {
+      width: min(1080px, 100%);
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 22px;
+      box-shadow: 0 14px 34px rgba(47, 36, 31, 0.45);
+    }
+
+    h1 { margin: 0 0 8px; }
+    .sub { margin: 0 0 10px; color: var(--muted); }
+    .note { margin: 0 0 18px; font-size: 0.84rem; color: #8b5a35; line-height: 1.5; }
+
+    .controls {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .fixed-region {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 12px;
+      background: #f8ecd9;
+      display: grid;
+      align-content: center;
+      font-weight: 700;
+    }
+
+    label {
+      display: block;
+      font-size: 0.9rem;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    select, button {
+      width: 100%;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      padding: 12px;
+      font-size: 1rem;
+      font-family: inherit;
+    }
+
+    select {
+      background: #f8ecd9;
+      color: var(--text);
+    }
+
+    button {
+      margin-top: 6px;
+      background: linear-gradient(120deg, var(--accent), var(--accent2));
+      color: #fff;
+      border: 0;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    button:disabled {
+      opacity: 0.8;
+      cursor: not-allowed;
+    }
+
+    .is-loading {
+      position: relative;
+      overflow: hidden;
+    }
+
+    .is-loading::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: -40%;
+      width: 40%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.4), transparent);
+      animation: sweep 0.9s linear infinite;
+    }
+
+    .loading-hint {
+      margin: 8px 0 0;
+      font-size: 0.9rem;
+      color: #8b5a35;
+      font-weight: 700;
+    }
+
+    .countdown {
+      margin: 6px 0 0;
+      min-height: 32px;
+      font-size: 1.6rem;
+      font-weight: 800;
+      letter-spacing: 1px;
+      color: #7c2d12;
+    }
+
+    .result {
+      margin-top: 14px;
+      display: none;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+
+    .result.show { display: grid; }
+
+    .panel {
+      border: 1px solid var(--line);
+      background: #f8ecd9;
+      border-radius: 12px;
+      padding: 14px;
+      display: grid;
+      align-content: start;
+      gap: 8px;
+    }
+
+    .badge {
+      display: inline-block;
+      width: fit-content;
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: #8b5a35;
+      background: #ead0a8;
+    }
+
+    .name { margin: 0; font-size: 1.4rem; }
+    .desc { margin: 0; color: var(--muted); }
+    .meta { margin: 0; font-size: 0.9rem; color: #8b5a35; }
+
+    .store-box {
+      margin-top: 6px;
+      border-top: 1px dashed #b07a4a;
+      padding-top: 8px;
+    }
+
+    .store-title {
+      margin: 0 0 4px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: #8b5a35;
+    }
+
+    .store-line {
+      margin: 0 0 6px;
+      font-size: 0.9rem;
+      color: #4b382d;
+    }
+
+    .map-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .map-links a {
+      text-decoration: none;
+      font-size: 0.86rem;
+      color: #6a452c;
+      background: #f8ecd9;
+      border: 1px solid #b07a4a;
+      border-radius: 999px;
+      padding: 6px 10px;
+    }
+
+    .map-frame {
+      width: 100%;
+      height: 220px;
+      border: 1px solid #b07a4a;
+      border-radius: 10px;
+      background: #f8ecd9;
+    }
+
+    .all-menus {
+      margin-top: 16px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 12px;
+      background: #f6e8d2;
+    }
+
+    .all-menus h2 {
+      margin: 0 0 10px;
+      font-size: 1rem;
+    }
+
+    .menu-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .menu-item {
+      border: 1px solid #b07a4a;
+      border-radius: 10px;
+      background: var(--chip);
+      font-size: 0.88rem;
+      padding: 8px;
+    }
+
+    .menu-item strong {
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    @keyframes sweep {
+      from { left: -40%; }
+      to { left: 120%; }
+    }
+
+    @media (max-width: 980px) {
+      .controls { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .menu-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    @media (max-width: 760px) {
+      .controls { grid-template-columns: 1fr; }
+      .menu-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <h1>오늘의 버거 픽</h1>
+    <p class="sub">세종시 기준 브랜드 + 가격대 + 패티를 고르면 메뉴와 매장 정보를 추천해드립니다.</p>
+    <p class="note">가격 표기: 단품/세트 분리. 기준일 2026-04-09 수집값이며 매장·프로모션·배달채널에 따라 달라질 수 있습니다. 세트 미운영/미확인 메뉴는 '미확인'으로 표시됩니다.</p>
+
+    <section class="controls">
+      <div>
+        <label>지역</label>
+        <div class="fixed-region">세종시</div>
+      </div>
+      <div>
+        <label for="brand">브랜드</label>
+        <select id="brand"></select>
+      </div>
+      <div>
+        <label for="priceTier">가격대(단품 기준)</label>
+        <select id="priceTier">
+          <option value="전체">전체</option>
+          <option value="저가">저가</option>
+          <option value="중가">중가</option>
+          <option value="프리미엄">프리미엄</option>
+        </select>
+      </div>
+      <div>
+        <label for="pattyType">패티 종류</label>
+        <select id="pattyType">
+          <option value="전체">전체</option>
+          <option value="소고기">소고기</option>
+          <option value="치킨">치킨</option>
+          <option value="새우">새우</option>
+          <option value="식물성">식물성</option>
+        </select>
+      </div>
+    </section>
+
+    <button id="recommendBtn">메뉴 추천 받기</button>
+    <p id="loadingHint" class="loading-hint" hidden>추천 중... 최종 메뉴를 고르는 중입니다.</p>
+    <p id="countdownDisplay" class="countdown" aria-live="polite"></p>
+
+    <section id="result" class="result" aria-live="polite">
+      <div class="panel">
+        <span id="badge" class="badge"></span>
+        <h2 id="menuName" class="name"></h2>
+        <p id="menuDesc" class="desc"></p>
+        <p id="menuMeta" class="meta"></p>
+
+        <div class="store-box">
+          <p class="store-title">추천 매장</p>
+          <p id="storeName" class="store-line"></p>
+          <p id="storeAddress" class="store-line"></p>
+          <div id="mapLinks" class="map-links"></div>
+          <iframe id="mapFrame" class="map-frame" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+        </div>
+      </div>
+    </section>
+
+    <section class="all-menus">
+      <h2 id="allMenuTitle">해당 브랜드 햄버거 메뉴</h2>
+      <div id="allMenuList" class="menu-grid"></div>
+    </section>
+  </main>
+
+  <script>
+    const region = "세종시";
+
+    const brands = [
+      {
+        name: "버거킹",
+        menus: [
+          { name: "와퍼", desc: "직화 패티의 진한 풍미", singlePrice: 7200, setPrice: 9200, patty: "소고기" },
+          { name: "치즈와퍼", desc: "치즈 풍미가 강조된 메뉴", singlePrice: 7800, setPrice: 9800, patty: "소고기" },
+          { name: "불고기와퍼", desc: "달콤한 소스의 대중적인 메뉴", singlePrice: 7100, setPrice: 9100, patty: "소고기" },
+          { name: "와퍼주니어", desc: "가볍게 먹기 좋은 사이즈", singlePrice: 4700, setPrice: 6700, patty: "소고기" }
+        ],
+        stores: [
+          { name: "버거킹 세종반곡점", address: "세종특별자치시 한누리대로 1948 111호" }
+        ]
+      },
+      {
+        name: "롯데리아",
+        menus: [
+          { name: "한우불고기버거", desc: "짙은 불고기 풍미", singlePrice: 8400, setPrice: 10200, patty: "소고기" },
+          { name: "핫크리스피버거", desc: "바삭한 치킨 패티", singlePrice: 5900, setPrice: 7800, patty: "치킨" },
+          { name: "새우버거", desc: "오랜 인기의 새우 메뉴", singlePrice: 4700, setPrice: 6900, patty: "새우" },
+          { name: "데리버거", desc: "클래식한 달콤 소스 버거", singlePrice: 3300, setPrice: 5600, patty: "소고기" }
+        ],
+        stores: [
+          { name: "롯데리아 세종첫마을점", address: "세종특별자치시 도움1로 108 몰리브 1층" }
+        ]
+      },
+      {
+        name: "맘스터치",
+        menus: [
+          { name: "싸이버거", desc: "두툼한 치킨 패티의 정석", singlePrice: 4900, setPrice: 7300, patty: "치킨" },
+          { name: "화이트갈릭싸이버거", desc: "갈릭 소스가 매력적인 메뉴", singlePrice: 5200, setPrice: 7500, patty: "치킨" },
+          { name: "인크레더블버거", desc: "베이컨과 치즈가 풍부한 메뉴", singlePrice: 5700, setPrice: 8000, patty: "치킨" },
+          { name: "통새우버거", desc: "통새우가 포인트인 버거", singlePrice: 3500, setPrice: 5800, patty: "새우" }
+        ],
+        stores: [
+          { name: "맘스터치 세종새롬점", address: "세종특별자치시 새롬중앙로 55 행운빌딩 1층" }
+        ]
+      },
+      {
+        name: "워커스버거",
+        menus: [
+          { name: "오리지널 핫치킨버거", desc: "매콤한 치킨 패티", singlePrice: 9900, setPrice: null, patty: "치킨" },
+          { name: "클래식 치킨버거", desc: "담백하고 바삭한 기본형", singlePrice: 9500, setPrice: null, patty: "치킨" },
+          { name: "치킨 치즈 토마토버거", desc: "치즈와 토마토 조합", singlePrice: 10500, setPrice: null, patty: "치킨" }
+        ],
+        stores: [
+          { name: "워커스버거", address: "세종특별자치시 절재로 194" }
+        ]
+      },
+      {
+        name: "번패티번",
+        menus: [
+          { name: "치즈버거", desc: "클래식 치즈 조합", singlePrice: 8800, setPrice: null, patty: "소고기" },
+          { name: "닭가슴살 치킨버거", desc: "담백한 치킨 패티", singlePrice: 9800, setPrice: null, patty: "치킨" }
+        ],
+        stores: [
+          { name: "번패티번 세종점", address: "세종특별자치시 나성북로 30" }
+        ]
+      }
+    ];
+
+    const brandEl = document.getElementById("brand");
+    const priceTierEl = document.getElementById("priceTier");
+    const pattyTypeEl = document.getElementById("pattyType");
+    const recommendBtn = document.getElementById("recommendBtn");
+    const loadingHintEl = document.getElementById("loadingHint");
+    const countdownDisplayEl = document.getElementById("countdownDisplay");
+
+    const resultEl = document.getElementById("result");
+    const badgeEl = document.getElementById("badge");
+    const menuNameEl = document.getElementById("menuName");
+    const menuDescEl = document.getElementById("menuDesc");
+    const menuMetaEl = document.getElementById("menuMeta");
+    const storeNameEl = document.getElementById("storeName");
+    const storeAddressEl = document.getElementById("storeAddress");
+    const mapLinksEl = document.getElementById("mapLinks");
+    const mapFrameEl = document.getElementById("mapFrame");
+
+    const allMenuTitleEl = document.getElementById("allMenuTitle");
+    const allMenuListEl = document.getElementById("allMenuList");
+
+    let isRecommending = false;
+    let audioCtx = null;
+
+    function getRandom(list) {
+      return list[Math.floor(Math.random() * list.length)];
+    }
+
+    function wait(ms) {
+      return new Promise((resolve) => setTimeout(resolve, ms));
+    }
+
+    function formatPrice(value) {
+      if (value === null || value === undefined) return "미확인";
+      return `${value.toLocaleString("ko-KR")}원`;
+    }
+
+    function getPriceTier(singlePrice) {
+      if (singlePrice < 5000) return "저가";
+      if (singlePrice < 8000) return "중가";
+      return "프리미엄";
+    }
+
+    function ensureAudioContext() {
+      if (!audioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return null;
+        audioCtx = new Ctx();
+      }
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      return audioCtx;
+    }
+
+    function playTone(frequency, durationMs, type = "sine", volume = 0.05) {
+      const ctx = ensureAudioContext();
+      if (!ctx) return;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.value = frequency;
+      gain.gain.value = volume;
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      const now = ctx.currentTime;
+      gain.gain.setValueAtTime(volume, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + durationMs / 1000);
+      osc.start(now);
+      osc.stop(now + durationMs / 1000);
+    }
+
+    function playTick() {
+      playTone(780, 110, "triangle", 0.045);
+    }
+
+    async function runCountdown() {
+      const nums = ["3", "2", "1"];
+      for (const n of nums) {
+        countdownDisplayEl.textContent = n;
+        playTick();
+        await wait(350);
+      }
+      countdownDisplayEl.textContent = "결과 공개";
+      await wait(260);
+      countdownDisplayEl.textContent = "";
+    }
+
+    function getSelectedBrand() {
+      return brands.find((b) => b.name === brandEl.value);
+    }
+
+    function renderMapLinks(store) {
+      mapLinksEl.innerHTML = "";
+      const query = `${store.name} ${store.address}`;
+      const links = [
+        { label: "네이버지도", url: `https://map.naver.com/v5/search/${encodeURIComponent(query)}` },
+        { label: "카카오맵", url: `https://map.kakao.com/link/search/${encodeURIComponent(query)}` },
+        { label: "구글지도", url: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}` }
+      ];
+
+      for (const link of links) {
+        const a = document.createElement("a");
+        a.href = link.url;
+        a.target = "_blank";
+        a.rel = "noopener noreferrer";
+        a.textContent = link.label;
+        mapLinksEl.appendChild(a);
+      }
+
+      mapFrameEl.src = `https://www.google.com/maps?q=${encodeURIComponent(query)}&output=embed`;
+      mapFrameEl.title = `${store.name} 지도`;
+    }
+
+    function renderAllMenus() {
+      const brand = getSelectedBrand();
+      allMenuListEl.innerHTML = "";
+      if (!brand) return;
+
+      allMenuTitleEl.textContent = `${brand.name} 햄버거 메뉴 (${brand.menus.length}개)`;
+      for (const menu of brand.menus) {
+        const item = document.createElement("article");
+        item.className = "menu-item";
+        item.innerHTML = `
+          <strong>${menu.name}</strong>
+          <div>단품: ${formatPrice(menu.singlePrice)}</div>
+          <div>세트: ${formatPrice(menu.setPrice)}</div>
+          <div>${menu.patty}</div>
+        `;
+        allMenuListEl.appendChild(item);
+      }
+    }
+
+    function renderBrandOptions() {
+      brandEl.innerHTML = "";
+      for (const brand of brands) {
+        const option = document.createElement("option");
+        option.value = brand.name;
+        option.textContent = brand.name;
+        brandEl.appendChild(option);
+      }
+      renderAllMenus();
+    }
+
+    function applyFilters(menus) {
+      const priceTier = priceTierEl.value;
+      const pattyType = pattyTypeEl.value;
+
+      return menus.filter((menu) => {
+        if (priceTier !== "전체" && getPriceTier(menu.singlePrice) !== priceTier) return false;
+        if (pattyType !== "전체" && menu.patty !== pattyType) return false;
+        return true;
+      });
+    }
+
+    function endLoading() {
+      isRecommending = false;
+      recommendBtn.disabled = false;
+      recommendBtn.classList.remove("is-loading");
+      loadingHintEl.hidden = true;
+    }
+
+    async function recommend() {
+      if (isRecommending) return;
+      isRecommending = true;
+      recommendBtn.disabled = true;
+      recommendBtn.classList.add("is-loading");
+      loadingHintEl.hidden = false;
+
+      const brand = getSelectedBrand();
+      if (!brand) {
+        endLoading();
+        return;
+      }
+
+      const filtered = applyFilters(brand.menus);
+      const store = getRandom(brand.stores);
+
+      await runCountdown();
+
+      badgeEl.textContent = `${region} · ${brand.name}`;
+      storeNameEl.textContent = store.name;
+      storeAddressEl.textContent = store.address;
+      renderMapLinks(store);
+
+      if (!filtered.length) {
+        menuNameEl.textContent = "조건에 맞는 메뉴가 없어요";
+        menuDescEl.textContent = "가격대 또는 패티 필터를 완화해서 다시 추천해보세요.";
+        menuMetaEl.textContent = "";
+        resultEl.classList.add("show");
+        endLoading();
+        return;
+      }
+
+      const menu = getRandom(filtered);
+      menuNameEl.textContent = menu.name;
+      menuDescEl.textContent = menu.desc;
+      menuMetaEl.textContent = `단품 ${formatPrice(menu.singlePrice)} / 세트 ${formatPrice(menu.setPrice)} · ${menu.patty}`;
+      resultEl.classList.add("show");
+      endLoading();
+    }
+
+    brandEl.addEventListener("change", renderAllMenus);
+    recommendBtn.addEventListener("click", recommend);
+
+    renderBrandOptions();
+  </script>
+</body>
+</html>
